@@ -22,6 +22,27 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
+  // Subpath preservation interceptor (e.g. for /laundry prefix on reverse proxies)
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        if (!options.path.startsWith('http')) {
+          final uri = Uri.parse(apiHost);
+          if (uri.path.isNotEmpty && uri.path != '/') {
+            final prefix = uri.path.endsWith('/')
+                ? uri.path.substring(0, uri.path.length - 1)
+                : uri.path;
+            if (!options.path.startsWith(prefix)) {
+              options.path =
+                  '$prefix${options.path.startsWith('/') ? options.path : '/${options.path}'}';
+            }
+          }
+        }
+        return handler.next(options);
+      },
+    ),
+  );
+
   // Attach Auth Interceptor
   dio.interceptors.add(AuthInterceptor());
 
