@@ -15,6 +15,9 @@ from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
 from app.modules.tracking.router import router as tracking_router
 from app.modules.receipts.router import router as receipts_router
+from app.modules.portal.router import router as portal_router
+from app.modules.reports.router import router as reports_router
+from app.modules.subscriptions.router import router as subscriptions_router
 
 # Configure logging
 logging.basicConfig(
@@ -49,6 +52,23 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+# Prefix Normalization Middleware (Resilience against reverse proxy subpath variations)
+class PrefixNormalizationMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        path = request.scope.get("path", "")
+        if path == "/laundry":
+            request.scope["path"] = "/"
+            if "raw_path" in request.scope:
+                request.scope["raw_path"] = b"/"
+        elif path.startswith("/laundry/"):
+            while path.startswith("/laundry/"):
+                path = path[len("/laundry"):]
+            request.scope["path"] = path
+            if "raw_path" in request.scope:
+                request.scope["raw_path"] = path.encode("latin-1")
+        return await call_next(request)
+
+
 # Determine API documentation availability
 is_production = settings.ENVIRONMENT == "production"
 
@@ -62,11 +82,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Attach Security Headers & CORS
+# Attach Middlewares
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(PrefixNormalizationMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$" if (not is_production or settings.DEBUG) else None,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
@@ -104,6 +126,9 @@ app.include_router(orders_router, prefix=settings.API_V1_PREFIX)
 app.include_router(payments_router, prefix=settings.API_V1_PREFIX)
 app.include_router(tracking_router, prefix=settings.API_V1_PREFIX)
 app.include_router(receipts_router, prefix=settings.API_V1_PREFIX)
+app.include_router(portal_router, prefix=settings.API_V1_PREFIX)
+app.include_router(reports_router, prefix=settings.API_V1_PREFIX)
+app.include_router(subscriptions_router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/", tags=["Root"])

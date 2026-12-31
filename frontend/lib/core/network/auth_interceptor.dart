@@ -22,9 +22,17 @@ class TokenStorage {
 class AuthInterceptor extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final token = TokenStorage.accessToken;
-    if (token != null && token.isNotEmpty) {
-      options.headers['Authorization'] = 'Bearer $token';
+    // If Authorization header is already explicitly set (e.g. by customer portal), do not overwrite it
+    if (options.headers.containsKey('Authorization')) {
+      return super.onRequest(options, handler);
+    }
+
+    // For business/staff routes, attach staff access token
+    if (!options.path.contains('/portal/')) {
+      final token = TokenStorage.accessToken;
+      if (token != null && token.isNotEmpty) {
+        options.headers['Authorization'] = 'Bearer $token';
+      }
     }
     super.onRequest(options, handler);
   }

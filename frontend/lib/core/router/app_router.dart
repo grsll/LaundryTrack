@@ -9,6 +9,10 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/health/presentation/health_screen.dart';
 import '../../features/orders/presentation/order_create_screen.dart';
 import '../../features/orders/presentation/order_list_screen.dart';
+import '../../features/portal/data/portal_repository.dart';
+import '../../features/portal/presentation/portal_dashboard_screen.dart';
+import '../../features/portal/presentation/portal_login_screen.dart';
+import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/services/presentation/service_list_screen.dart';
 import '../../features/tracking/presentation/tracking_screen.dart';
 
@@ -28,14 +32,24 @@ class RouterNotifier extends ChangeNotifier {
     final path = state.uri.path;
 
     final isAuthRoute = path == '/login' || path == '/register';
-    final isPublicRoute = isAuthRoute || path == '/health' || path.startsWith('/track/');
+    final isPortalLoginRoute = path == '/portal/login';
+    final isPortalDashboardRoute = path == '/portal';
+    final isPublicRoute = isAuthRoute || isPortalLoginRoute || path == '/health' || path.startsWith('/track/');
 
-    // Unauthenticated trying to access protected route -> redirect to login
+    // Customer Portal Protection
+    if (isPortalDashboardRoute && !CustomerTokenStorage.hasToken) {
+      return '/portal/login';
+    }
+    if (isPortalLoginRoute && CustomerTokenStorage.hasToken) {
+      return '/portal';
+    }
+
+    // Unauthenticated staff trying to access protected route -> redirect to login
     if (!isAuth && !isPublicRoute) {
       return '/login';
     }
 
-    // Authenticated trying to access login/register -> redirect to dashboard
+    // Authenticated staff trying to access staff login/register -> redirect to dashboard
     if (isAuth && isAuthRoute) {
       return '/dashboard';
     }
@@ -92,6 +106,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OrderCreateScreen(),
       ),
       GoRoute(
+        path: '/reports',
+        name: 'reports',
+        builder: (context, state) => const ReportsScreen(),
+      ),
+      GoRoute(
         path: '/health',
         name: 'health',
         builder: (context, state) => const HealthScreen(),
@@ -102,6 +121,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => TrackingScreen(
           token: state.pathParameters['token'] ?? '',
         ),
+      ),
+      GoRoute(
+        path: '/portal/login',
+        name: 'portal_login',
+        builder: (context, state) => const PortalLoginScreen(),
+      ),
+      GoRoute(
+        path: '/portal',
+        name: 'portal_dashboard',
+        builder: (context, state) => const PortalDashboardScreen(),
       ),
     ],
   );

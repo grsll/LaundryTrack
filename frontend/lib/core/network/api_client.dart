@@ -12,7 +12,7 @@ final dioProvider = Provider<Dio>((ref) {
 
   final dio = Dio(
     BaseOptions(
-      baseUrl: apiHost,
+      baseUrl: apiHost.endsWith('/') ? apiHost.substring(0, apiHost.length - 1) : apiHost,
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 10),
       headers: {
@@ -22,33 +22,14 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
-  // Subpath preservation interceptor (e.g. for /laundry prefix on reverse proxies)
-  dio.interceptors.add(
-    InterceptorsWrapper(
-      onRequest: (options, handler) {
-        if (!options.path.startsWith('http')) {
-          final uri = Uri.parse(apiHost);
-          if (uri.path.isNotEmpty && uri.path != '/') {
-            final prefix = uri.path.endsWith('/')
-                ? uri.path.substring(0, uri.path.length - 1)
-                : uri.path;
-            if (!options.path.startsWith(prefix)) {
-              options.path =
-                  '$prefix${options.path.startsWith('/') ? options.path : '/${options.path}'}';
-            }
-          }
-        }
-        return handler.next(options);
-      },
-    ),
-  );
-
   // Attach Auth Interceptor
   dio.interceptors.add(AuthInterceptor());
 
-  // Attach Logging Interceptor (without logging sensitive credentials/bodies)
+  // Attach Logging Interceptor (without logging sensitive credentials/headers/bodies)
   dio.interceptors.add(
     LogInterceptor(
+      requestHeader: false,
+      responseHeader: false,
       requestBody: false,
       responseBody: false,
       logPrint: (obj) => debugPrint('[Dio] $obj'),

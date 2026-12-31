@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../subscriptions/presentation/subscription_dialog.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -29,16 +30,27 @@ class DashboardScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.blue.shade200),
-              ),
-              child: Text(
-                'Paket ${subscription?.plan.toUpperCase() ?? "FREE"}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryBlue),
+            InkWell(
+              onTap: () => SubscriptionDialog.show(context),
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.blue.shade200),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Paket ${subscription?.plan.toUpperCase() ?? "FREE"}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryBlue),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_drop_down, size: 14, color: AppTheme.primaryBlue),
+                  ],
+                ),
               ),
             ),
           ],
@@ -46,6 +58,11 @@ class DashboardScreen extends ConsumerWidget {
         backgroundColor: AppTheme.surfaceWhite,
         elevation: 1,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.bar_chart_rounded),
+            tooltip: 'Laporan & Omzet',
+            onPressed: () => context.push('/reports'),
+          ),
           IconButton(
             icon: const Icon(Icons.health_and_safety_outlined),
             tooltip: 'Status Server & DB',
@@ -183,6 +200,14 @@ class DashboardScreen extends ConsumerWidget {
                         buttonText: 'Buka Katalog Layanan',
                         onTap: () => context.push('/services'),
                       ),
+                      _QuickActionCard(
+                        title: 'Laporan & Omzet',
+                        subtitle: 'Analitik pendapatan, kas, piutang, dan ekspor transaksi CSV',
+                        icon: Icons.bar_chart_rounded,
+                        color: Colors.purple,
+                        buttonText: 'Buka Laporan Bisnis',
+                        onTap: () => context.push('/reports'),
+                      ),
                     ];
 
                     if (isMobile) {
@@ -196,13 +221,13 @@ class DashboardScreen extends ConsumerWidget {
                       );
                     }
 
-                    return Row(
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
                       children: actionCards
-                          .map((card) => Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                                  child: card,
-                                ),
+                          .map((card) => SizedBox(
+                                width: (constraints.maxWidth - 12) / 2 - 1,
+                                child: card,
                               ))
                           .toList(),
                     );

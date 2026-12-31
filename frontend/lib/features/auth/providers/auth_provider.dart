@@ -106,20 +106,56 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   String _extractErrorMessage(DioException e) {
-    if (e.response?.data is Map<String, dynamic>) {
-      final data = e.response!.data as Map<String, dynamic>;
-      if (data.containsKey('error') && data['error'] is Map<String, dynamic>) {
-        final err = data['error'] as Map<String, dynamic>;
-        return err['message'] as String? ?? 'Terjadi kesalahan pada server.';
-      }
-      if (data.containsKey('detail')) {
-        final detail = data['detail'];
-        if (detail is Map<String, dynamic> && detail.containsKey('error')) {
-          return detail['error']['message'] as String? ?? 'Terjadi kesalahan autentikasi.';
+    // 1. Prioritize structured error payload from backend
+    if (e.response?.data != null) {
+      final dynamic data = e.response!.data;
+      if (data is Map) {
+        if (data['error'] is Map && data['error']['message'] is String) {
+          return data['error']['message'] as String;
         }
-        if (detail is String) return detail;
+        final detail = data['detail'];
+        if (detail is Map && detail['error'] is Map && detail['error']['message'] is String) {
+          return detail['error']['message'] as String;
+        }
+        if (detail is String && detail.trim().isNotEmpty) {
+          return detail;
+        }
+        if (detail is List && detail.isNotEmpty) {
+          final first = detail.first;
+          if (first is Map && first.containsKey('msg')) {
+            final loc = (first['loc'] as List?)?.join('.') ?? '';
+            return '${first['msg']}${loc.isNotEmpty ? ' ($loc)' : ''}';
+          }
+        }
+        if (data['message'] is String && (data['message'] as String).trim().isNotEmpty) {
+          return data['message'] as String;
+        }
+      } else if (data is String && data.trim().isNotEmpty && data.length < 200) {
+        return data.trim();
       }
     }
+
+    // 2. Fall back to status code heuristics if body has no specific message
+    if (e.response?.statusCode == 401) {
+      return 'Email/nomor telepon atau kata sandi tidak sesuai.';
+    }
+    if (e.response?.statusCode == 403) {
+      return 'Akses ditolak. Akun Anda tidak memiliki izin untuk tindakan ini.';
+    }
+    if (e.response?.statusCode == 404) {
+      return 'Layanan atau data yang diminta tidak ditemukan.';
+    }
+    if (e.response?.statusCode == 500) {
+      return 'Terjadi kesalahan internal pada server backend.';
+    }
+
+    // 3. Network connection issues
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.connectionError) {
+      return 'Tidak dapat terhubung ke server backend VPS. Periksa koneksi internet Anda.';
+    }
+
     return e.message ?? 'Gagal menghubungi server. Periksa koneksi Anda.';
   }
 }

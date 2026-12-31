@@ -52,13 +52,15 @@ class Settings(BaseSettings):
 
     @field_validator("JWT_SECRET_KEY")
     @classmethod
-    def validate_jwt_secret(cls, v: str) -> str:
-        insecure_defaults = [
+    def validate_jwt_secret(cls, v: str, info) -> str:
+        insecure_defaults = {
             "default_secret_key_change_me_in_production",
             "development_secret_key_needs_override_in_env_32_chars",
             "change_this_to_a_random_secret_key_min_32_chars",
-        ]
-        # In production, default template keys are strictly rejected
+        }
+        env = info.data.get("ENVIRONMENT", "development")
+        if env == "production" and v in insecure_defaults:
+            raise ValueError("JWT_SECRET_KEY must not use insecure default template in production.")
         if len(v) < 32:
             raise ValueError("JWT_SECRET_KEY must be at least 32 characters long.")
         return v

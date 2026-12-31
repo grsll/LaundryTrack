@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -187,7 +188,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                               ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
+
+                      // Demo Account Shortcut (Available in Debug or Demo Sandbox Mode)
+                      if (kDebugMode || const bool.fromEnvironment('DEMO_MODE', defaultValue: true)) ...[
+                        Center(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _emailOrPhoneController.text = 'admin@laundrytrack.com';
+                                _passwordController.text = 'AdminLaundry2026!';
+                              });
+                            },
+                            icon: const Icon(Icons.key_outlined, size: 16),
+                            label: const Text(
+                              'Isi Kredensial Demo (Admin)',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       // Navigation to Register
                       Wrap(
@@ -207,7 +231,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ],
                       ),
-                      const Divider(height: 24),
+                      // Customer Portal Shortcut
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => context.go('/portal/login'),
+                          icon: const Icon(Icons.person_pin_outlined, size: 16, color: AppTheme.primaryBlue),
+                          label: const Text(
+                            'Pelanggan Laundry? Buka Portal Pelanggan',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.primaryBlue),
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 16),
 
                       // Server Status Shortcut
                       Center(
